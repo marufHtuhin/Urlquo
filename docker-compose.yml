@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: urlquo-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: urlquo_root
+      MYSQL_DATABASE: urlquo
+      MYSQL_USER: urlquo
+      MYSQL_PASSWORD: urlquo
+    ports:
+      - "3306:3306"
+    volumes:
+      - urlquo-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-purlquo_root"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: urlquo-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://urlquo:urlquo@db:3306/urlquo
+      SECRET_KEY: dev-secret-change-me
+      APP_ENV: development
+      SHORT_BASE_URL: http://localhost:8000
+      ALLOWED_ORIGINS: http://localhost:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+
+volumes:
+  urlquo-mysql:
